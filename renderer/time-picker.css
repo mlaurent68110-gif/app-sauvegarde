@@ -1,0 +1,160 @@
+/*!
+ * time-picker.css
+ * Styles du selecteur d'heure "cadran de montre" (voir time-picker.js).
+ * Toutes les couleurs passent par des variables CSS scopees a .tp-widget :
+ * surchargez-les depuis votre propre feuille de style pour adapter le
+ * composant a l'identite visuelle du site hote, sans toucher a ce fichier.
+ */
+
+.tp-widget {
+  --tp-accent: #2f6fed;
+  --tp-accent-contrast: #ffffff;
+  --tp-face: #eef1f6;
+  --tp-face-border: #d7dce3;
+  --tp-text: #23262b;
+  --tp-text-dim: #8a8f98;
+  --tp-hand: var(--tp-accent);
+  --tp-block-hover: rgba(0, 0, 0, 0.06);
+
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  max-width: 320px;
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  -webkit-user-select: none;
+  user-select: none;
+  box-sizing: border-box;
+}
+
+.tp-widget * {
+  box-sizing: border-box;
+}
+
+@media (prefers-color-scheme: dark) {
+  .tp-widget {
+    --tp-face: #23262c;
+    --tp-face-border: #383c44;
+    --tp-text: #edeef1;
+    --tp-text-dim: #9297a1;
+    --tp-block-hover: rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* Un site hote peut aussi forcer le theme via ces attributs plutot que de
+   suivre les preferences systeme. */
+.tp-widget[data-theme="dark"] {
+  --tp-face: #23262c;
+  --tp-face-border: #383c44;
+  --tp-text: #edeef1;
+  --tp-text-dim: #9297a1;
+  --tp-block-hover: rgba(255, 255, 255, 0.08);
+}
+.tp-widget[data-theme="light"] {
+  --tp-face: #eef1f6;
+  --tp-face-border: #d7dce3;
+  --tp-text: #23262b;
+  --tp-text-dim: #8a8f98;
+  --tp-block-hover: rgba(0, 0, 0, 0.06);
+}
+
+/* --- Lecture HH:MM --- */
+.tp-readout {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tp-block {
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tp-text-dim);
+  padding: 4px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  line-height: 1;
+}
+.tp-block:hover {
+  background: var(--tp-block-hover);
+}
+.tp-block:focus-visible {
+  outline: 2px solid var(--tp-accent);
+  outline-offset: 2px;
+}
+.tp-block.active {
+  color: var(--tp-accent-contrast);
+  background: var(--tp-accent);
+}
+
+.tp-sep {
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--tp-text-dim);
+}
+
+/* --- Cadran --- */
+.tp-dial-wrap {
+  width: 100%;
+  max-width: 300px;
+}
+
+.tp-dial {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none; /* le picker gere lui-meme le drag, pas le scroll de la page */
+  cursor: pointer;
+}
+
+.tp-face-bg {
+  fill: var(--tp-face);
+  stroke: var(--tp-face-border);
+  stroke-width: 1;
+}
+
+.tp-hand {
+  stroke: var(--tp-hand);
+  stroke-width: 2;
+  transition: x2 0.1s ease, y2 0.1s ease;
+}
+
+.tp-hub {
+  fill: var(--tp-accent);
+}
+
+.tp-sel-dot {
+  fill: var(--tp-accent);
+  transition: cx 0.1s ease, cy 0.1s ease;
+}
+
+.tp-num {
+  font-size: 15px;
+  font-weight: 600;
+  fill: var(--tp-text);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none; /* la resolution du clic se fait sur tout le cadran, voir time-picker.js */
+}
+
+.tp-num-inner-hour {
+  font-size: 13px;
+  font-weight: 500;
+  fill: var(--tp-text-dim);
+}
+
+.tp-num.selected {
+  fill: var(--tp-accent-contrast);
+  font-weight: 700;
+}
+
+/* Respecte les utilisateurs qui desactivent les animations. */
+@media (prefers-reduced-motion: reduce) {
+  .tp-hand,
+  .tp-sel-dot {
+    transition: none;
+  }
+}

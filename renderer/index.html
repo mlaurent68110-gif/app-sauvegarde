@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>App Sauvegardes</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="time-picker.css" />
+</head>
+<body>
+  <header class="topbar">
+    <h1>App Sauvegardes</h1>
+    <div class="topbar-actions">
+      <button id="btn-cancel-backup" class="btn btn-danger hidden">Arreter sauvegarde en cours</button>
+      <button id="btn-theme-toggle" class="theme-toggle-btn" aria-label="Changer de theme" title="Changer de theme">&#9789;</button>
+      <button id="btn-quit" class="btn" title="Quitter l'application">Quitter</button>
+      <button id="btn-hamburger" class="hamburger-btn" aria-label="Menu">&#9776;</button>
+    </div>
+    <nav id="tabs-menu" class="tabs">
+      <button class="tab-btn active" data-tab="home">Accueil</button>
+      <button class="tab-btn" data-tab="profiles">Connexions</button>
+      <button class="tab-btn" data-tab="jobs">Sauvegardes</button>
+      <button class="tab-btn" data-tab="settings">Parametres</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ================================ ACCUEIL ================================ -->
+    <section id="tab-home" class="tab-panel active">
+      <div class="panel-header">
+        <h2>Accueil</h2>
+      </div>
+      <div id="dashboard-stats" class="stats-grid"></div>
+
+      <h3 class="section-title">Favoris</h3>
+      <div id="dashboard-favorites" class="card-list"></div>
+
+      <h3 class="section-title">Sauvegarder puis eteindre</h3>
+      <div class="card shutdown-backup-card">
+        <p class="hint" id="shutdown-backup-summary"></p>
+        <div class="form-actions">
+          <button type="button" id="btn-run-shutdown-backup" class="btn btn-primary">Lancer maintenant</button>
+          <button type="button" id="btn-create-shutdown-shortcut" class="btn">Creer un raccourci sur le Bureau</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================= CONNEXIONS ============================= -->
+    <section id="tab-profiles" class="tab-panel">
+      <div class="panel-header">
+        <h2>Connexions</h2>
+        <button id="btn-new-profile" class="btn btn-primary">+ Nouvelle connexion</button>
+      </div>
+      <div id="profiles-list" class="card-list"></div>
+
+      <form id="profile-form" class="form hidden">
+        <h3 id="profile-form-title">Nouvelle connexion</h3>
+        <input type="hidden" id="profile-id" />
+        <label>Nom
+          <input type="text" id="profile-name" required />
+        </label>
+        <label>Type de connexion
+          <select id="profile-type">
+            <option value="ftp">Serveur FTP</option>
+            <option value="network">Partage reseau (Windows)</option>
+          </select>
+        </label>
+        <label>Hote <span id="profile-host-hint" class="hint"></span>
+          <input type="text" id="profile-host" required placeholder="ftp.exemple.com" />
+        </label>
+        <div id="profile-ftp-fields" class="row">
+          <label>Port
+            <input type="number" id="profile-port" value="21" />
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="profile-secure" />
+            FTPS (connexion chiffree)
+          </label>
+        </div>
+        <div id="profile-network-fields" class="hidden">
+          <label>Nom du partage
+            <input type="text" id="profile-share" placeholder="ex: Sauvegardes" />
+          </label>
+          <label>Domaine <span class="hint">(optionnel, pour un compte de domaine)</span>
+            <input type="text" id="profile-domain" placeholder="ex: WORKGROUP" />
+          </label>
+        </div>
+        <label>Utilisateur
+          <input type="text" id="profile-user" required />
+        </label>
+        <label>Mot de passe <span id="profile-password-hint" class="hint"></span>
+          <input type="password" id="profile-password" autocomplete="new-password" />
+        </label>
+        <label>Dossier distant de base <span id="profile-remote-base-hint" class="hint"></span>
+          <input type="text" id="profile-remote-base" value="" placeholder="ex: www ou /home/client/backups" />
+        </label>
+        <div id="profile-test-result" class="test-result"></div>
+        <div class="form-actions">
+          <button type="button" id="btn-test-profile" class="btn">Tester la connexion</button>
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+          <button type="button" id="btn-cancel-profile" class="btn btn-secondary">Annuler</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ============================== SAUVEGARDES ============================= -->
+    <section id="tab-jobs" class="tab-panel">
+      <div class="panel-header">
+        <h2>Sauvegardes</h2>
+        <div class="panel-header-actions">
+          <button id="btn-new-folder" class="btn">+ Nouveau dossier</button>
+          <button id="btn-new-job" class="btn btn-primary">+ Nouvelle sauvegarde</button>
+        </div>
+      </div>
+      <p class="hint">Glisse-depose une sauvegarde dans un dossier pour l'y ranger - un dossier enchaine ses sauvegardes dans l'ordre affiche, l'une apres l'autre (jamais en meme temps), lancable manuellement ou sur un horaire planifie propre.</p>
+      <div id="jobs-list" class="card-list"></div>
+
+      <div id="run-log-panel" class="run-log hidden">
+        <h3>Progression</h3>
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+        <div id="run-log-eta" class="hint"></div>
+        <div id="run-log-current-file" class="hint current-file-progress"></div>
+        <div id="run-log-text" class="log-text"></div>
+      </div>
+    </section>
+
+    <!-- ============================== PARAMETRES ============================= -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="panel-header">
+        <h2>Parametres</h2>
+      </div>
+
+      <div class="form">
+        <h3>Planification Windows</h3>
+
+        <label class="toggle-row" for="settings-run-when-locked">
+          <span class="switch">
+            <input type="checkbox" id="settings-run-when-locked" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </span>
+          <span class="toggle-text">
+            <span class="t-title">Executer les sauvegardes planifiees meme poste verrouille/deconnecte</span>
+            <span class="t-hint">
+              Sans ca, une tache planifiee peut ne pas se declencher si le poste est verrouille ou l'utilisateur
+              deconnecte. Reglage unique, applique a toutes les sauvegardes et dossiers planifies - pas besoin de
+              le repeter pour chacun.
+            </span>
+          </span>
+        </label>
+
+        <div id="settings-windows-account-wrapper" class="hidden">
+          <label>Compte Windows
+            <input type="text" id="settings-windows-user" placeholder="ex: pc" />
+          </label>
+          <label>Mot de passe Windows <span id="settings-windows-password-hint" class="hint"></span>
+            <input type="password" id="settings-windows-password" autocomplete="new-password" />
+          </label>
+          <p class="hint">
+            Stocke chiffre. Il apparait neanmoins brievement en clair dans la ligne de commande du Planificateur de
+            taches Windows a chaque creation/modification de tache (limite de l'outil schtasks, pas de cette
+            application).
+          </p>
+          <div id="settings-test-result" class="test-result"></div>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="btn-test-windows-credentials" class="btn">Tester</button>
+          <button type="button" id="btn-save-settings" class="btn btn-primary">Enregistrer</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <p id="modal-message" class="modal-message"></p>
+      <div id="modal-actions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <div id="job-form-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large modal-box-xlarge">
+      <div class="job-form-shell">
+      <form id="job-form" class="form">
+        <h3 id="job-form-title">Nouvelle sauvegarde</h3>
+        <input type="hidden" id="job-id" />
+        <label>Nom
+          <input type="text" id="job-name" required />
+        </label>
+        <label>Dossiers sources
+          <div id="job-sources-list" class="sources-list"></div>
+          <button type="button" id="btn-choose-source" class="btn">+ Ajouter un dossier…</button>
+        </label>
+        <label>Destination
+          <div class="segmented" role="tablist" aria-label="Type de destination">
+            <button type="button" class="segmented-btn dest-segmented-btn active" data-dest="remote">Connexion distante</button>
+            <button type="button" class="segmented-btn dest-segmented-btn" data-dest="local">Sauvegarde locale</button>
+          </div>
+        </label>
+        <input type="checkbox" id="job-local-backup" class="hidden" />
+        <div id="job-profile-wrapper">
+          <label>Connexion
+            <select id="job-profile" required></select>
+          </label>
+        </div>
+        <div id="job-local-dest-wrapper" class="hidden">
+          <label>Dossier de destination
+            <div class="row">
+              <input type="text" id="job-local-dest" placeholder="ex: D:\Sauvegardes" />
+              <button type="button" id="btn-choose-local-dest" class="btn">Parcourir…</button>
+            </div>
+          </label>
+        </div>
+        <label>Sous-dossier de destination (optionnel)
+          <input type="text" id="job-remote-path" placeholder="ex: site-client" />
+        </label>
+        <label>Type de sauvegarde par defaut
+          <div class="type-cards">
+            <button type="button" class="type-card" data-type="complete">
+              <span class="t-name">Complete</span>
+              <span class="t-desc">Copie tous les fichiers, a chaque fois. Le point de depart de chaque cycle.</span>
+            </button>
+            <button type="button" class="type-card" data-type="incremental">
+              <span class="t-name">Incrementielle</span>
+              <span class="t-desc">Copie ce qui a change depuis la derniere sauvegarde. Rapide, mais restauration en chaine.</span>
+            </button>
+            <button type="button" class="type-card" data-type="differential">
+              <span class="t-name">Differentielle</span>
+              <span class="t-desc">Copie ce qui a change depuis la derniere complete. Restauration simple (2 sauvegardes).</span>
+            </button>
+          </div>
+        </label>
+        <select id="job-default-type" class="hidden">
+          <option value="complete">Complete</option>
+          <option value="incremental">Incrementielle</option>
+          <option value="differential">Differentielle</option>
+        </select>
+        <div class="row">
+          <label>Cycles a conserver
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-step="-1" aria-label="Diminuer">&minus;</button>
+              <input type="number" id="job-keep-cycles" value="3" min="1" />
+              <button type="button" class="stepper-btn" data-step="1" aria-label="Augmenter">&plus;</button>
+            </div>
+          </label>
+          <label>Intermediaires a conserver par cycle
+            <div class="stepper">
+              <button type="button" class="stepper-btn" data-step="-1" aria-label="Diminuer">&minus;</button>
+              <input type="number" id="job-keep-intermediates" value="6" min="1" />
+              <button type="button" class="stepper-btn" data-step="1" aria-label="Augmenter">&plus;</button>
+            </div>
+          </label>
+          <label>Age max (jours, optionnel)
+            <input type="number" id="job-max-age" min="1" />
+          </label>
+        </div>
+
+        <label class="toggle-row" for="job-include-shutdown">
+          <span class="switch">
+            <input type="checkbox" id="job-include-shutdown" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </span>
+          <span class="toggle-text">
+            <span class="t-title">Inclure dans "Sauvegarder puis eteindre"</span>
+            <span class="t-hint">Lancee juste avant l'extinction, quand tu cliques ce bouton (accueil ou raccourci Bureau).</span>
+          </span>
+        </label>
+
+        <div class="schedule-summary-row">
+          <button type="button" id="btn-open-schedule-config" class="btn">Planification</button>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+          <button type="button" id="btn-cancel-job" class="btn btn-secondary">Annuler</button>
+        </div>
+      </form>
+
+      <aside class="job-recap" id="job-recap">
+        <p class="job-recap-title">Fiche recapitulative</p>
+        <p class="job-recap-name" id="recap-name">Nouvelle sauvegarde</p>
+        <dl class="job-recap-list">
+          <div class="recap-row"><dt>Sources</dt><dd id="recap-sources">aucun dossier</dd></div>
+          <div class="recap-row"><dt>Destination</dt><dd id="recap-dest">—</dd></div>
+          <div class="recap-row"><dt>Type par defaut</dt><dd id="recap-type">Complete</dd></div>
+          <div class="recap-row"><dt>Retention</dt><dd id="recap-retention">3 cycles</dd></div>
+          <div class="recap-row"><dt>Sauv. puis eteindre</dt><dd id="recap-shutdown"><span class="recap-pill recap-pill-off">Non inclus</span></dd></div>
+          <div class="recap-row"><dt>Planification!!!</dt><dd id="recap-schedule"><span class="recap-pill recap-pill-off">Desactivee</span></dd></div>
+        </dl>
+      </aside>
+      </div>
+    </div>
+  </div>
+
+  <div id="folder-form-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large">
+      <form id="folder-form" class="form">
+        <h3 id="folder-form-title">Nouveau dossier</h3>
+        <input type="hidden" id="folder-id" />
+        <label>Nom
+          <input type="text" id="folder-name" required />
+        </label>
+        <p class="hint">Glisse-depose des sauvegardes dedans depuis l'onglet Sauvegardes pour choisir ce qu'il contient et leur ordre d'execution.</p>
+
+        <label class="toggle-row" for="folder-include-shutdown">
+          <span class="switch">
+            <input type="checkbox" id="folder-include-shutdown" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </span>
+          <span class="toggle-text">
+            <span class="t-title">Inclure dans "Sauvegarder puis eteindre"</span>
+            <span class="t-hint">Lancee juste avant l'extinction, quand tu cliques ce bouton (accueil ou raccourci Bureau).</span>
+          </span>
+        </label>
+
+        <div class="schedule-summary-row">
+          <button type="button" id="btn-open-folder-schedule-config" class="btn">Planification</button>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Enregistrer</button>
+          <button type="button" id="btn-cancel-folder" class="btn btn-secondary">Annuler</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="schedule-config-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large">
+      <button type="button" id="btn-close-schedule-config" class="modal-close-btn" aria-label="Fermer">&times;</button>
+      <div class="form">
+        <h3 id="schedule-config-title">Planification</h3>
+        <p class="hint" id="job-schedule-summary">Planification : desactivee</p>
+
+        <label class="toggle-row" for="job-schedule-enabled">
+          <span class="switch">
+            <input type="checkbox" id="job-schedule-enabled" />
+            <span class="track"></span>
+            <span class="thumb"></span>
+          </span>
+          <span class="toggle-text">
+            <span class="t-title">Planifier des horaires fixes</span>
+            <span class="t-hint">Cree une tache dans le Planificateur Windows qui lance cette sauvegarde automatiquement.</span>
+          </span>
+        </label>
+        <div id="job-triggers-wrapper" class="hidden">
+          <label>Horaires declencheurs
+            <div id="job-schedule-triggers-list" class="sources-list"></div>
+            <button type="button" id="btn-add-trigger" class="btn">+ Ajouter un horaire</button>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button type="button" id="btn-done-schedule-config" class="btn btn-primary">Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="restore-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large">
+      <button type="button" id="btn-close-restore-modal" class="modal-close-btn" aria-label="Fermer">&times;</button>
+
+      <div id="restore-select-panel" class="form">
+        <h3 id="restore-modal-title">Restaurer</h3>
+        <p class="hint">Choisis les dossiers/fichiers a restaurer :</p>
+        <input type="text" id="restore-filter-input" placeholder="Filtrer par nom de fichier ou date (ex: 26/07/2026)" />
+        <div id="restore-sources-list" class="sources-list"></div>
+        <label class="checkbox-label">
+          <input type="radio" name="restore-mode" value="overwrite" checked />
+          Ecraser les fichiers actuels des dossiers sources
+        </label>
+        <label class="checkbox-label">
+          <input type="radio" name="restore-mode" value="new-folder" />
+          Restaurer dans un nouveau dossier temporaire (a copier-coller ensuite)
+        </label>
+        <div class="form-actions">
+          <button type="button" id="btn-launch-restore" class="btn btn-primary">Lancer la restauration</button>
+          <button type="button" id="btn-cancel-restore" class="btn btn-secondary">Annuler</button>
+        </div>
+      </div>
+
+      <div id="restore-log-panel" class="run-log hidden">
+        <h3 id="restore-log-title">Restauration</h3>
+        <div class="progress-bar"><div id="restore-progress-fill" class="progress-fill"></div></div>
+        <div id="restore-log-current-file" class="hint current-file-progress"></div>
+        <div id="restore-log-text" class="log-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="shutdown-backup-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large">
+      <button type="button" id="btn-close-shutdown-backup-modal" class="modal-close-btn" aria-label="Fermer">&times;</button>
+      <div id="shutdown-backup-log" class="run-log">
+        <h3>Sauvegarder puis eteindre</h3>
+        <div class="progress-bar"><div id="shutdown-backup-progress-fill" class="progress-fill"></div></div>
+        <div id="shutdown-backup-log-text" class="log-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="folder-run-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large">
+      <button type="button" id="btn-close-folder-run-modal" class="modal-close-btn" aria-label="Fermer">&times;</button>
+      <div id="folder-run-log" class="run-log">
+        <h3 id="folder-run-title">Dossier</h3>
+        <div class="progress-bar"><div id="folder-run-progress-fill" class="progress-fill"></div></div>
+        <div id="folder-run-eta" class="hint"></div>
+        <div id="folder-run-current-file" class="hint current-file-progress"></div>
+        <div id="folder-run-log-text" class="log-text"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="history-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large">
+      <button type="button" id="btn-close-history-modal" class="modal-close-btn" aria-label="Fermer">&times;</button>
+      <div class="form">
+        <h3 id="history-modal-title">Historique</h3>
+        <div id="cycles-list" class="cycle-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="attention-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large">
+      <button type="button" id="btn-close-attention-modal" class="modal-close-btn" aria-label="Fermer">&times;</button>
+      <div class="form">
+        <h3>Sauvegardes a corriger</h3>
+        <div id="attention-list" class="card-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="details-modal" class="modal-overlay hidden">
+    <div class="modal-box modal-box-large">
+      <button type="button" id="btn-close-details-modal" class="modal-close-btn" aria-label="Fermer">&times;</button>
+      <div class="form">
+        <h3 id="details-modal-title">Detail</h3>
+        <div id="details-modal-body"></div>
+        <div class="form-actions">
+          <button type="button" id="btn-details-edit" class="btn btn-primary">Modifier</button>
+          <button type="button" id="btn-details-close" class="btn btn-secondary">Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="time-picker.js"></script>
+  <script src="renderer.js"></script>
+</body>
+</html>
