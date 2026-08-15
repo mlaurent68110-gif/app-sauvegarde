@@ -1,0 +1,36 @@
+{
+  "name": "app-sauvegardes",
+  "version": "1.0.0",
+  "description": "Sauvegarde de dossiers locaux vers un serveur FTP (complete/incrementielle/differentielle).",
+  "main": "main.js",
+  "author": "",
+  "license": "ISC",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder"
+  },
+  "dependencies": {
+    "basic-ftp": "^5.0.5"
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.13.3"
+  },
+  "build": {
+    "appId": "com.sauvegardesapp.ftp",
+    "productName": "App Sauvegardes",
+    "win": {
+      "target": "portable",
+      "signAndEditExecutable": false,
+      "icon": "build/icon.ico"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "renderer/**/*",
+      "build/icon.ico",
+      "package.json"
+    ]
+  }
+}
